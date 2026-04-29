@@ -1,0 +1,535 @@
+\documentclass[aspectratio=169]{beamer}
+
+% Theme and colors
+\usetheme{Madrid}
+\usecolortheme{whale}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% Packages
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{colortbl}
+
+% Custom colors
+\definecolor{disaster}{RGB}{231, 76, 60}
+\definecolor{notdisaster}{RGB}{46, 204, 113}
+\definecolor{darkblue}{RGB}{52, 73, 94}
+\definecolor{bestgreen}{RGB}{200, 230, 200}
+
+% Title information
+\title[NLP Disaster Tweets]{Natural Language Processing with Disaster Tweets}
+\subtitle{Kaggle Competition --- Deep Learning Approach}
+\author{Wes Griffin \and Jacob Aronow}
+\institute{Applied Machine Learning}
+\date{\today}
+
+\begin{document}
+
+% Title slide
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% Outline
+\begin{frame}{Outline}
+    \tableofcontents
+\end{frame}
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+\begin{frame}{Problem Statement}
+    \begin{block}{Challenge}
+        Predict whether a given tweet is about a \textcolor{disaster}{\textbf{real disaster}} or \textcolor{notdisaster}{\textbf{not}}.
+    \end{block}
+
+    \vspace{0.5cm}
+
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \textbf{Why This Matters:}
+            \begin{itemize}
+                \item Twitter is critical for emergency communication
+                \item Smartphones enable real-time reporting
+                \item Agencies need automated monitoring
+                \item Helps disaster relief organizations
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Dataset Overview:}
+            \begin{itemize}
+                \item Training: 7,613 tweets
+                \item Test: 3,263 tweets
+                \item Binary classification (0 or 1)
+                \item Features: text, keyword, location
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Example Tweets}
+    \begin{exampleblock}{Real Disaster (Target = 1)}
+        ``Forest fire near La Ronge Sask. Canada''\\
+        ``13,000 people receive \#wildfires evacuation orders in California''
+    \end{exampleblock}
+
+    \vspace{0.3cm}
+
+    \begin{alertblock}{Not a Real Disaster (Target = 0)}
+        ``I love the smell of a bonfire''\\
+        ``This traffic is ablaze today!'' (metaphorical use)
+    \end{alertblock}
+
+    \vspace{0.3cm}
+
+    \begin{block}{Key Challenge}
+        Distinguishing \textbf{literal} disaster mentions from \textbf{metaphorical} or casual usage requires deep semantic understanding.
+    \end{block}
+\end{frame}
+
+% ============================================================
+\section{Exploratory Data Analysis}
+% ============================================================
+
+\begin{frame}{Dataset Statistics}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \textbf{Class Distribution:}
+            \begin{itemize}
+                \item Not Disaster: 4,342 (57\%)
+                \item Disaster: 3,271 (43\%)
+                \item Slightly imbalanced
+            \end{itemize}
+
+            \vspace{0.5cm}
+
+            \textbf{Missing Values:}
+            \begin{itemize}
+                \item Keyword: 61 missing (0.8\%)
+                \item Location: 2,533 missing (33\%)
+                \item Text: 0 missing
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Text Statistics:}
+            \begin{itemize}
+                \item Avg. length: 101 characters
+                \item Avg. word count: 14.9 words
+                \item Unique keywords: 221
+                \item Unique locations: 3,341
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{EDA Visualizations}
+    \begin{center}
+        \includegraphics[width=0.78\textwidth,height=0.75\textheight,keepaspectratio]{output/eda_overview.png}
+    \end{center}
+\end{frame}
+
+% ============================================================
+\section{Methodology}
+% ============================================================
+
+\begin{frame}{Two-Stage Approach}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \textbf{Stage 1: Traditional ML Baseline}
+            \begin{itemize}
+                \item TF-IDF Vectorization
+                \item Logistic Regression
+                \item Naive Bayes
+                \item SVM, Random Forest
+                \item Establishes baseline performance
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Stage 2: Deep Learning}
+            \begin{itemize}
+                \item Pre-trained Transformers
+                \item DistilBERT (fast, efficient)
+                \item RoBERTa (state-of-the-art)
+                \item Fine-tuning on disaster tweets
+                \item Captures semantic meaning
+            \end{itemize}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.5cm}
+
+    \begin{block}{Key Insight}
+        Transformer models understand \textbf{context} and \textbf{semantics}, enabling them to distinguish ``ablaze with anger'' from ``building ablaze.''
+    \end{block}
+\end{frame}
+
+\begin{frame}{Traditional ML: TF-IDF Pipeline}
+    \begin{enumerate}
+        \item \textbf{Text Preprocessing}
+        \begin{itemize}
+            \item Lowercase, remove URLs/mentions
+            \item Tokenization, stopword removal
+            \item Lemmatization (WordNet)
+        \end{itemize}
+
+        \vspace{0.2cm}
+
+        \item \textbf{TF-IDF Vectorization}
+        \begin{itemize}
+            \item Max features: 5,000
+            \item N-gram range: (1, 2)
+            \item Captures word importance
+        \end{itemize}
+
+        \vspace{0.2cm}
+
+        \item \textbf{Classification Models}
+        \begin{itemize}
+            \item 5 different algorithms compared
+            \item 5-fold cross-validation
+            \item Hyperparameter tuning (GridSearchCV)
+        \end{itemize}
+    \end{enumerate}
+\end{frame}
+
+\begin{frame}{Deep Learning: Transformer Architecture}
+    \begin{columns}
+        \begin{column}{0.55\textwidth}
+            \textbf{Why Transformers?}
+            \begin{itemize}
+                \item Self-attention mechanism
+                \item Pre-trained on massive corpora
+                \item Contextual word embeddings
+                \item State-of-the-art for NLP
+            \end{itemize}
+
+            \vspace{0.3cm}
+
+            \textbf{Models Used:}
+            \begin{itemize}
+                \item \textbf{DistilBERT}: 66M parameters, fast
+                \item \textbf{RoBERTa}: 125M parameters, robust
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \textbf{Fine-tuning Strategy:}
+            \begin{itemize}
+                \item 4 epochs training
+                \item Batch size: 16
+                \item Learning rate: 2e-5
+                \item Warmup ratio: 0.1
+                \item Weight decay: 0.01
+                \item Early stopping (patience=2)
+            \end{itemize}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.3cm}
+
+    \begin{block}{Feature Engineering}
+        Combined keyword with text: ``\texttt{keyword : tweet\_text}'' for richer context.
+    \end{block}
+\end{frame}
+
+% ============================================================
+\section{Results}
+% ============================================================
+
+\begin{frame}{Traditional ML Results}
+    \begin{center}
+        \includegraphics[width=0.85\textwidth,height=0.72\textheight,keepaspectratio]{output/model_comparison.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Model Comparison --- All Methods}
+    \begin{center}
+        \small
+        \begin{tabular}{lcccc}
+            \toprule
+            \textbf{Model} & \textbf{Accuracy} & \textbf{F1-Score} & \textbf{ROC-AUC} & \textbf{Type} \\
+            \midrule
+            \rowcolor{bestgreen} \textbf{RoBERTa} & \textbf{0.849} & \textbf{0.823} & \textbf{0.908} & Deep Learning \\
+            \rowcolor{bestgreen} DistilBERT & 0.838 & 0.814 & 0.907 & Deep Learning \\
+            \midrule
+            Logistic Regression & 0.826 & 0.780 & 0.872 & Traditional \\
+            Naive Bayes & 0.816 & 0.760 & 0.871 & Traditional \\
+            SVM (Linear) & 0.809 & 0.766 & 0.863 & Traditional \\
+            Random Forest & 0.798 & 0.749 & 0.853 & Traditional \\
+            Gradient Boosting & 0.752 & 0.633 & 0.805 & Traditional \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+
+    \vspace{0.3cm}
+
+    \begin{block}{Key Finding}
+        Deep learning models achieve \textbf{+2.3\%} accuracy and \textbf{+4.3\%} F1-score improvement over the best traditional ML baseline.
+    \end{block}
+\end{frame}
+
+\begin{frame}{ROC Curves --- Traditional Models}
+    \begin{center}
+        \includegraphics[width=0.60\textwidth,height=0.72\textheight,keepaspectratio]{output/roc_curves.png}
+    \end{center}
+\end{frame}
+
+\begin{frame}{Deep Learning Performance}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \textbf{DistilBERT Results:}
+            \begin{itemize}
+                \item Accuracy: 83.8\%
+                \item F1-Score: 0.814
+                \item Precision: 0.802
+                \item Recall: 0.827
+                \item ROC-AUC: 0.907
+            \end{itemize}
+
+            \vspace{0.3cm}
+
+            \textbf{Training Time:} $\sim$2.5 minutes\\
+            \textbf{Parameters:} 66 million
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{RoBERTa Results:}
+            \begin{itemize}
+                \item Accuracy: \textbf{84.9\%}
+                \item F1-Score: \textbf{0.823}
+                \item Precision: 0.801
+                \item Recall: 0.847
+                \item ROC-AUC: \textbf{0.908}
+            \end{itemize}
+
+            \vspace{0.3cm}
+
+            \textbf{Training Time:} $\sim$3.5 minutes\\
+            \textbf{Parameters:} 125 million
+        \end{column}
+    \end{columns}
+
+    \vspace{0.5cm}
+
+    \begin{alertblock}{Best Model}
+        \textbf{RoBERTa} achieves the best overall performance with balanced precision and recall.
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{Classification Report --- RoBERTa}
+    \begin{center}
+        \begin{tabular}{lcccc}
+            \toprule
+            \textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\
+            \midrule
+            Not Disaster & 0.86 & 0.88 & 0.87 & 651 \\
+            Disaster & 0.83 & 0.81 & 0.82 & 491 \\
+            \midrule
+            \textbf{Accuracy} & & & \textbf{0.85} & 1142 \\
+            Macro Avg & 0.85 & 0.85 & 0.85 & 1142 \\
+            Weighted Avg & 0.85 & 0.85 & 0.85 & 1142 \\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+
+    \vspace{0.5cm}
+
+    \begin{block}{Balanced Performance}
+        Unlike traditional models that often sacrifice recall for precision, RoBERTa maintains strong performance across both classes.
+    \end{block}
+\end{frame}
+
+\begin{frame}{Confusion Matrix Analysis}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=0.95\textwidth,height=0.65\textheight,keepaspectratio]{output/confusion_matrix_tuned_logistic_regression.png}
+            \center{\small Logistic Regression (Baseline)}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{RoBERTa Improvements:}
+            \begin{itemize}
+                \item Fewer false negatives
+                \item Better disaster detection
+                \item More balanced errors
+            \end{itemize}
+
+            \vspace{0.3cm}
+
+            \textbf{Error Analysis:}
+            \begin{itemize}
+                \item Metaphorical language still challenging
+                \item Sarcasm detection difficult
+                \item Short tweets lack context
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ============================================================
+\section{Discussion}
+% ============================================================
+
+\begin{frame}{Why Deep Learning Wins}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \textbf{Traditional ML Limitations:}
+            \begin{itemize}
+                \item Bag-of-words loses word order
+                \item No semantic understanding
+                \item Cannot capture context
+                \item Struggles with metaphors
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Transformer Advantages:}
+            \begin{itemize}
+                \item Contextual embeddings
+                \item Pre-trained knowledge
+                \item Self-attention mechanism
+                \item Transfer learning power
+            \end{itemize}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.5cm}
+
+    \begin{exampleblock}{Example}
+        \textbf{TF-IDF}: ``fire'' = ``fire'' (same weight everywhere)\\
+        \textbf{BERT}: ``forest fire'' $\neq$ ``you're fired'' (different contexts)
+    \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Challenges \& Limitations}
+    \begin{itemize}
+        \item \textbf{Metaphorical Language}: ``My heart is on fire'' vs ``Building on fire''
+
+        \item \textbf{Sarcasm}: ``Great, another earthquake. Just what I needed.''
+
+        \item \textbf{Ambiguous Keywords}: ``bombing'' (sports term vs actual bombing)
+
+        \item \textbf{Missing Context}: Short tweets with no location/keyword
+
+        \item \textbf{Computational Cost}: Transformers require GPU for training
+
+        \item \textbf{Class Imbalance}: Slightly more non-disaster tweets
+    \end{itemize}
+
+    \vspace{0.3cm}
+
+    \begin{block}{Future Improvements}
+        Larger models (BERT-large, DeBERTa), ensemble methods, data augmentation, and domain-specific pre-training could further improve results.
+    \end{block}
+\end{frame}
+
+% ============================================================
+\section{Conclusion}
+% ============================================================
+
+\begin{frame}{Summary of Results}
+    \begin{center}
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=blue!10, minimum width=4cm, minimum height=1.5cm] at (0,0) {
+                \begin{tabular}{c}
+                    \textbf{Baseline (TF-IDF + LR)} \\
+                    Accuracy: 82.6\% \\
+                    F1: 0.780
+                \end{tabular}
+            };
+
+            \draw[->, ultra thick, color=notdisaster] (2.5,0) -- (4.5,0);
+            \node at (3.5,0.5) {\textbf{+2.3\%}};
+
+            \node[draw, rounded corners, fill=green!20, minimum width=4cm, minimum height=1.5cm] at (7,0) {
+                \begin{tabular}{c}
+                    \textbf{RoBERTa (Best)} \\
+                    Accuracy: 84.9\% \\
+                    F1: 0.823
+                \end{tabular}
+            };
+        \end{tikzpicture}
+    \end{center}
+
+    \vspace{0.5cm}
+
+    \begin{block}{Key Achievements}
+        \begin{itemize}
+            \item Implemented complete NLP pipeline from scratch
+            \item Compared 7 different models (5 traditional + 2 deep learning)
+            \item Achieved \textbf{84.9\% accuracy} with RoBERTa
+            \item Generated Kaggle submission files for competition
+        \end{itemize}
+    \end{block}
+\end{frame}
+
+\begin{frame}{Key Takeaways}
+    \begin{enumerate}
+        \item \textbf{Pre-trained transformers} significantly outperform traditional ML for text classification
+
+        \item \textbf{Feature engineering} (combining keyword + text) provides additional context
+
+        \item \textbf{Transfer learning} enables strong performance even with limited training data (7,613 samples)
+
+        \item \textbf{Fine-tuning} is efficient --- only 4 epochs needed on Apple Silicon
+
+        \item \textbf{Trade-offs exist}: RoBERTa is better but slower than DistilBERT
+    \end{enumerate}
+
+    \vspace{0.3cm}
+
+    \begin{alertblock}{Practical Recommendation}
+        For production systems: Use \textbf{DistilBERT} for speed/cost efficiency, or \textbf{RoBERTa} when accuracy is paramount.
+    \end{alertblock}
+\end{frame}
+
+\begin{frame}{Technical Stack}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \textbf{Libraries Used:}
+            \begin{itemize}
+                \item PyTorch (deep learning)
+                \item HuggingFace Transformers
+                \item scikit-learn (traditional ML)
+                \item pandas, numpy (data processing)
+                \item matplotlib, seaborn (visualization)
+                \item NLTK (text preprocessing)
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \textbf{Hardware:}
+            \begin{itemize}
+                \item Apple Silicon (MPS acceleration)
+                \item Training: 2-4 minutes per model
+                \item Inference: $\sim$23 samples/second
+            \end{itemize}
+
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{References}
+    \small
+    \begin{itemize}
+        \item Kaggle Competition: \url{https://www.kaggle.com/c/nlp-getting-started}
+        \item Devlin et al. (2019). BERT: Pre-training of Deep Bidirectional Transformers
+        \item Liu et al. (2019). RoBERTa: A Robustly Optimized BERT Pretraining Approach
+        \item Sanh et al. (2019). DistilBERT: A distilled version of BERT
+        \item HuggingFace Transformers: \url{https://huggingface.co/transformers}
+        \item scikit-learn: \url{https://scikit-learn.org}
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \begin{center}
+        \Huge{\textbf{Thank You!}}
+
+        \vspace{1cm}
+
+        \Large{Questions?}
+    \end{center}
+\end{frame}
+
+\end{document}
